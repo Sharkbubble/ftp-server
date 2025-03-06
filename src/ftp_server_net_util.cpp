@@ -11,35 +11,114 @@
 
 
 //Include required library and custom header files.
+#include "ftp_server_net_util.h"
 
+#include <iostream>
+#include <cstring>
+#include <unistd.h>
+#include <sys/socket.h>  
+#include <netinet/in.h> 
+#include <arpa/inet.h>  
+#include <sys/select.h>  
+
+using namespace std;
 
 //Implement all the functions prototyped in the header file ftp_server_net_util.h
 
-//Start with a stub function definition for each prototyped function in order to avoid 
-//compiler errors. 
+void closeSocket(int& sockDescriptor)
+{
+    //close socket, set it back to be used later
+    close(sockDescriptor);
+    sockDescriptor = -1;
+}
 
-//A stub function contains an empty body with an appropriate return 
-//statement if the funtion has a return type. If you have a function prototyped as
-//  
-//      char* duplicate(char* original);
-//
-//Its stub function definition will be as follows:
-//      
-//      char* duplicate(char* original) {
-//
-//          return 0;
-//      } 
-//
-//A stub function of a void return type function does not need a return 
-// statement in its empty body. If you have a function prototyped as 
-//
-//      void reverse(char* str);
-//
-//Its stub function definition will be as follows:
-//
-//      void reverse(char* str) {
-//    
-//      }
-//
+int getPortFromSocketDescriptor(const int sockDescriptor)
+{
+    struct sockaddr_in localAddr;
+    socklen_t addrLen = sizeof(localAddr);
+
+    // Get the local socket address (sockaddr_in) from 'socketDescriptor' by calling 'getsockname()' system call.
+    getsockname(sockDescriptor, (struct sockaddr*)&localAddr, &addrLen);
+
+    int portNum = ntohs(localAddr.sin_port);
+
+    // Retrieve the port number from the local socket address by calling ntohs() library function and return it.
+    return portNum;
+}
+
+//Get the local socket address (sockaddr_in) from 'socketDescriptor' by calling 'getsockname()' system call.
+//Retrieve the IP address from the local socket address by calling inet_ntoa() library function
+//and return it.
+char* getIPAddressFromSocketDescriptor(const int sockDescriptor)
+{
+    struct sockaddr_in localAddr;
+    socklen_t addrLen = sizeof(localAddr);
+
+    getsockname(sockDescriptor, (struct sockaddr*)&localAddr, &addrLen);
+
+    char* ipAdress = inet_ntoa(localAddr.sin_addr);
+    return ipAdress;
+
+}
 
 
+//Get the remote socket address (sockaddr_in) from 'socketDescriptor' by calling 'getpeername()' system call.
+//Retrieve the port number from the remote socket address by calling ntohs() library function
+//and return it.
+int getRemotePortFromSocketDescriptor(const int sockDescriptor)
+{
+    struct sockaddr_in remoteAddr;
+    socklen_t addrLen = sizeof(remoteAddr);
+
+    getpeername(sockDescriptor, (struct sockaddr*)&remoteAddr, &addrLen);
+
+    int remotePort = ntohs(remoteAddr.sin_port);
+    return remotePort;
+
+}
+
+
+//Get the remote socket address (sockaddr_in) from 'socketDescriptor' by calling 'getpeername()' system call.
+//Retrieve the IP address from the remote socket address by calling inet_ntoa() library function
+//and return it.
+char* getRemoteIPAddressFromSocketDescriptor(const int sockDescriptor)
+{
+    struct sockaddr_in remoteAddr;
+    socklen_t addrLen = sizeof(remoteAddr);
+
+    getpeername(sockDescriptor, (struct sockaddr*)&remoteAddr, &addrLen);
+
+    char* remoteIp = inet_ntoa(remoteAddr.sin_addr);
+    return remoteIp;
+
+}
+
+bool isSocketReadyToRead(const int sockDescriptor, const int timeoutSec, const int timeoutUSec, bool& isError, bool& isTimedout)
+{
+    // set up fd set to use in select
+    fd_set rfds;
+    FD_ZERO(&rfds);
+    FD_SET(sockDescriptor, &rfds);
+
+    struct timeval tv;
+    tv.tv_sec = timeoutSec;
+    tv.tv_usec = timeoutUSec;
+
+    int result = select(sockDescriptor + 1, &rfds, NULL, NULL, &tv);
+
+    // if -1, there was an error
+    if (result == -1)
+    {
+        isError = true;
+        return false;
+    }
+
+    // if 0, it timed out
+    if (result == 0)
+    {
+        isTimedout = true;
+        return false;
+    }
+
+    return true;
+}

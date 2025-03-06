@@ -11,35 +11,32 @@
 
 
 //Include required library and custom header files.
+#include "ftp_server_connection.h"
+#include <sys/socket.h>  
+#include <unistd.h>       
+#include <iostream>
+#include <cstring>
 
+using namespace std;
 
 //Implement all the functions prototyped in the header file ftp_server_connection.h
 
-//Start with a stub function definition for each prototyped function in order to avoid 
-//compiler errors. 
 
-//A stub function contains an empty body with an appropriate return 
-//statement if the funtion has a return type. If you have a function prototyped as
-//  
-//      char* duplicate(char* original);
-//
-//Its stub function definition will be as follows:
-//      
-//      char* duplicate(char* original) {
-//
-//          return 0;
-//      } 
-//
-//A stub function of a void return type function does not need a return 
-// statement in its empty body. If you have a function prototyped as 
-//
-//      void reverse(char* str);
-//
-//Its stub function definition will be as follows:
-//
-//      void reverse(char* str) {
-//    
-//      }
-//
+//Send the 'message' of length 'messageLength' bytes to the client by calling send() 
+//system call with 'clientSocket'.
+//Return the actual number of bytes sent by send() system call.
+int sendToClient(const int clientSocket, const char* message, const int messageLength)
+{    
+    int bytesSent = send(clientSocket, message, messageLength, 0);
+    return bytesSent;
+}
 
 
+//Receive a maximum 'messageLength' of bytes into a buffer 'message' by caling
+//recv() system call with 'clientSocket'.
+//Return the actual number of bytes received by recv() system call.
+int receiveFromClient(const int clientSocket, char* message, int messageLength)
+{
+    int bytesReceived = recv(clientSocket, message, messageLength, 0);
+    return bytesReceived;
+}

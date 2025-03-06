@@ -11,35 +11,54 @@
 
 
 //Include required library and custom header files.
+#include "ftp_server_retrieve.h"
+#include "ftp_server_connection.h"
+#include "ftp_server_response.h"
 
+
+#include <iostream>
+#include <cstring>
+
+using namespace std;
 
 //Implement all the functions prototyped in the header file ftp_server_retreive.h
 
-//Start with a stub function definition for each prototyped function in order to avoid 
-//compiler errors. 
+int getFileSize(const char* filename)
+{
+    //Check whether the file with 'filename' is accessible or not by calling 
+    //access() system call.
+    //If file is accessible, get file stat by calling stat() system call and return
+    //file size from the stat.
+    //Otherwise, return -1.
 
-//A stub function contains an empty body with an appropriate return 
-//statement if the funtion has a return type. If you have a function prototyped as
-//  
-//      char* duplicate(char* original);
-//
-//Its stub function definition will be as follows:
-//      
-//      char* duplicate(char* original) {
-//
-//          return 0;
-//      } 
-//
-//A stub function of a void return type function does not need a return 
-// statement in its empty body. If you have a function prototyped as 
-//
-//      void reverse(char* str);
-//
-//Its stub function definition will be as follows:
-//
-//      void reverse(char* str) {
-//    
-//      }
-//
+    return 0;
+}
 
+int sendFile(const char* filename, int& dataSockDescriptor)
+{
+    //Check whether the file with the 'filename' is accessible or not by calling
+    //access() system call.
+    //If file is accessible, get file stat by calling stat() system call and get
+    //file size from the stat.
+    //Open the file in FILE_OPEN_MODE by calling fopen() library function.
+    //Initialize a send-to-byte-count to the size of the file.
+    //Do the followings until send-to-byte-count is zero:
+    //	If send-to-byte-count is greater than or equal to DATA_SOCKET_SEND_BUFFER_SIZE
+    //		-Read DATA_SOCKET_SEND_BUFFER_SIZE bytes from the file in a buffer by caling
+    //       fread() library function.
+    //		-Send the buffer content to the client using data connection represented by 
+    //       'dataSockDescriptor' by calling sendToClient() function.
+    //		-Update send-to-byte-count.
+    //	If send-to-byte-count is less than DATA_SOCKET_SEND_BUFFER_SIZE
+    //		-Read send-to-byte-count bytes from the file in a buffer by calling
+    //       fread() library function.
+    //		-Send the buffer content to the client using data connection represented by 
+    //       'dataSockDescriptor' by calling sendToClient() function.
+    //		-Update send-to-byte-count.
+    //
+    //		
+    //Return the size of the file.
+    //If the file is not accessible or an error occurs, return -1.
 
+    return 0;
+}

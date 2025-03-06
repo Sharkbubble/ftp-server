@@ -11,35 +11,49 @@
 
 
 //Include required library and custom header files.
+#include "ftp_server_string_util.h"
 
+
+#include <iostream>
+#include <cstring>
+
+using namespace std;
 
 //Implement all the functions prototyped in the header file ftp_server_string_util.h
 
-//Start with a stub function definition for each prototyped function in order to avoid 
-//compiler errors. 
+void replaceAll(char* str, char find, char replace)
+{
+    //Replace all the occurrences of 'find' character in 'str' with 'replace' character.
+}
 
-//A stub function contains an empty body with an appropriate return 
-//statement if the funtion has a return type. If you have a function prototyped as
-//  
-//      char* duplicate(char* original);
-//
-//Its stub function definition will be as follows:
-//      
-//      char* duplicate(char* original) {
-//
-//          return 0;
-//      } 
-//
-//A stub function of a void return type function does not need a return 
-// statement in its empty body. If you have a function prototyped as 
-//
-//      void reverse(char* str);
-//
-//Its stub function definition will be as follows:
-//
-//      void reverse(char* str) {
-//    
-//      }
-//
+bool startsWith(const char* str, const char* prefix)
+{
+    //Return true if 'str' starts with 'prefix'.
+    return true;
+}
 
+bool contains(const char* str, const char* substr)
+{
+    //Return true if 'str' contains 'substr'
+    return true;
+}
 
+void toUpper(char* str)
+{
+    //Change all characters of 'str' to upper case.
+}
+
+void toLower(char* str)
+{
+    //Change all characters of 'str' to lower case.
+}
+
+void stripLeadingAndTrailingSpaces(char* str)
+{
+    //Remove all the spaces, if there is any, from the beginning and the ending of 'str'.
+}
+
+void stripNewlineAtEnd(char* str)
+{
+    //Remove new line character ('\n'), if there is any, from the end of 'str'.
+}

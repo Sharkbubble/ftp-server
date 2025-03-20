@@ -94,7 +94,7 @@ int main (int argc, char** argv) {
 
     //Start the listener socket to accept client connection
     startListenerSocket(port, listenerSockDescriptor, succeded);
-    
+
     if(succeded && listenerSockDescriptor != -1) {
 	//Grab IP of the machine that is associated with the listener socket of FTP server application
     	char* listenerIP = getIPAddressFromSocketDescriptor(listenerSockDescriptor);

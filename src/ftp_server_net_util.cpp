@@ -56,9 +56,14 @@ char* getIPAddressFromSocketDescriptor(const int sockDescriptor)
 
     getsockname(sockDescriptor, (struct sockaddr*)&localAddr, &addrLen);
 
-    char* ipAdress = inet_ntoa(localAddr.sin_addr);
-    return ipAdress;
+    const char* ipAddress = inet_ntoa(localAddr.sin_addr);
 
+    char* dynamicIP = (char*)malloc(strlen(ipAddress) + 1); 
+    if (dynamicIP != NULL)
+    {
+        strcpy(dynamicIP, ipAddress);  
+    }
+    return dynamicIP;
 }
 
 
@@ -90,7 +95,6 @@ char* getRemoteIPAddressFromSocketDescriptor(const int sockDescriptor)
 
     char* remoteIp = inet_ntoa(remoteAddr.sin_addr);
     return remoteIp;
-
 }
 
 bool isSocketReadyToRead(const int sockDescriptor, const int timeoutSec, const int timeoutUSec, bool& isError, bool& isTimedout)

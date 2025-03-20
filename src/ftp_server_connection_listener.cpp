@@ -64,7 +64,7 @@ void startListenerSocket(char* port, int& listenerSocket, bool& succeded)
     if (listenerSocket == -1)
     {
         succeded = false;
-        freeaddrinfo(result);
+        free(result);
         return;
     }
     
@@ -73,7 +73,7 @@ void startListenerSocket(char* port, int& listenerSocket, bool& succeded)
     int optStatus = setsockopt(listenerSocket, SOL_SOCKET, SO_REUSEADDR, &yes, sizeof(int));
     if (optStatus == -1)
     {
-        freeaddrinfo(result);
+        free(result);
         succeded = false;
         return;
     }
@@ -81,7 +81,7 @@ void startListenerSocket(char* port, int& listenerSocket, bool& succeded)
     int bindStatus = bind(listenerSocket, result->ai_addr, result->ai_addrlen);
     if (bindStatus == -1)
     {
-        freeaddrinfo(result);
+        free(result);
         succeded = false;
         return;
     }
@@ -89,12 +89,12 @@ void startListenerSocket(char* port, int& listenerSocket, bool& succeded)
     int listenStatus = listen(listenerSocket, MAX_CLIENT_CONNECTIONS);
     if (listenStatus == -1)
     {
-        freeaddrinfo(result);
+        free(result);
         succeded = false;
         return;
     }
  
-    freeaddrinfo(result);
+    free(result);
     succeded = true;
 }
 

@@ -1,18 +1,16 @@
 /**
  * @file ftp_server_net_util.cpp
- * @author Your Name, Student Number, Section, CSCI 460, VIU
+ * @author Vladislav Mazur, 658 453 550, N01, CSCI 460, VIU
  * @version 1.0.0
- * @date Date you have last modified your code in this file, e.g., August 05, 2021
+ * @date March 27, 2025
  *
- * Describe the major functionalities that are performed by the code in this file.
+ * This file provides utility functions for handling socket operations,
+ * including getting IPs and ports, closing sockets, and checking if sockets are ready.
  *
  */
 
 
-
-//Include required library and custom header files.
 #include "ftp_server_net_util.h"
-
 #include <iostream>
 #include <cstring>
 #include <unistd.h>
@@ -23,8 +21,14 @@
 
 using namespace std;
 
-//Implement all the functions prototyped in the header file ftp_server_net_util.h
 
+/**
+ * @brief Closes a socket.
+ * 
+ * Closes a socket and resets its descriptor to -1 to be used again later.
+ * 
+ * @param sockDescriptor Reference to the socket descriptor to close.
+ */
 void closeSocket(int& sockDescriptor)
 {
     //close socket, set it back to be used later
@@ -32,23 +36,30 @@ void closeSocket(int& sockDescriptor)
     sockDescriptor = -1;
 }
 
+/**
+ * @brief Retrieves the port number associated with a socket descriptor.
+ * 
+ * @param sockDescriptor The socket descriptor.
+ * @return The local port number, or 0 if retrieval fails.
+ */
 int getPortFromSocketDescriptor(const int sockDescriptor)
 {
     struct sockaddr_in localAddr;
     socklen_t addrLen = sizeof(localAddr);
 
-    // Get the local socket address (sockaddr_in) from 'socketDescriptor' by calling 'getsockname()' system call.
     getsockname(sockDescriptor, (struct sockaddr*)&localAddr, &addrLen);
 
     int portNum = ntohs(localAddr.sin_port);
 
-    // Retrieve the port number from the local socket address by calling ntohs() library function and return it.
     return portNum;
 }
 
-//Get the local socket address (sockaddr_in) from 'socketDescriptor' by calling 'getsockname()' system call.
-//Retrieve the IP address from the local socket address by calling inet_ntoa() library function
-//and return it.
+/**
+ * @brief Retrieves the local IP address associated with a socket descriptor.
+ * 
+ * @param sockDescriptor The socket descriptor.
+ * @return A dynamically allocated string containing the IP address.
+ */
 char* getIPAddressFromSocketDescriptor(const int sockDescriptor)
 {
     struct sockaddr_in localAddr;
@@ -67,9 +78,12 @@ char* getIPAddressFromSocketDescriptor(const int sockDescriptor)
 }
 
 
-//Get the remote socket address (sockaddr_in) from 'socketDescriptor' by calling 'getpeername()' system call.
-//Retrieve the port number from the remote socket address by calling ntohs() library function
-//and return it.
+/**
+ * @brief Retrieves the remote port number from a connected socket descriptor.
+ * 
+ * @param sockDescriptor The socket descriptor.
+ * @return The remote port number, or 0 if retrieval fails.
+ */
 int getRemotePortFromSocketDescriptor(const int sockDescriptor)
 {
     struct sockaddr_in remoteAddr;
@@ -83,9 +97,12 @@ int getRemotePortFromSocketDescriptor(const int sockDescriptor)
 }
 
 
-//Get the remote socket address (sockaddr_in) from 'socketDescriptor' by calling 'getpeername()' system call.
-//Retrieve the IP address from the remote socket address by calling inet_ntoa() library function
-//and return it.
+/**
+ * @brief Retrieves the remote IP address from a connected socket descriptor.
+ * 
+ * @param sockDescriptor The socket descriptor.
+ * @return A dynamically allocated string containing the IP address.
+ */
 char* getRemoteIPAddressFromSocketDescriptor(const int sockDescriptor)
 {
     struct sockaddr_in remoteAddr;
@@ -93,10 +110,26 @@ char* getRemoteIPAddressFromSocketDescriptor(const int sockDescriptor)
 
     getpeername(sockDescriptor, (struct sockaddr*)&remoteAddr, &addrLen);
 
-    char* remoteIp = inet_ntoa(remoteAddr.sin_addr);
-    return remoteIp;
+    const char* ipAddress = inet_ntoa(remoteAddr.sin_addr);
+
+    char* dynamicIP = (char*)malloc(strlen(ipAddress) + 1); 
+    if (dynamicIP != NULL)
+    {
+        strcpy(dynamicIP, ipAddress); 
+    }
+    return dynamicIP;
 }
 
+/**
+ * @brief Checks whether a socket is ready to read using select().
+ * 
+ * @param sockDescriptor The socket descriptor to check.
+ * @param timeoutSec     Timeout seconds.
+ * @param timeoutUSec    Timeout microseconds.
+ * @param isError        Set to true if an error occurred.
+ * @param isTimedout     Set to true if the select timed out.
+ * @return true if the socket is ready to read, false otherwise.
+ */
 bool isSocketReadyToRead(const int sockDescriptor, const int timeoutSec, const int timeoutUSec, bool& isError, bool& isTimedout)
 {
     // set up fd set to use in select

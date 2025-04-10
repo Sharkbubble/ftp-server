@@ -1,16 +1,15 @@
 /**
  * @file ftp_server_connection_listener.cpp
- * @author Your Name, Student Number, Section, CSCI 460, VIU
+ * @author Vladislav Mazur, 658 453 550, N01, CSCI 460, VIU
  * @version 1.0.0
- * @date Date you have last modified your code in this file, e.g., August 05, 2021
+ * @date March 3, 2025
  *
- * Describe the major functionalities that are performed by the code in this file.
- *
+ * This file handles setting up and managing the FTP server's listener socket.
+ * Checks whether a socket is ready, starts it, accepts connections, and closes them.
+ * 
  */
 
 
-
-//Include required library and custom header files.
 #include "ftp_server_connection_listener.h"
 #include "ftp_server_net_util.h"
 #include <sys/socket.h> 
@@ -23,19 +22,16 @@
 
 using namespace std;
 
-//Implement all the functions prototyped in the header file ftp_server_connection_listener.h
 
-
-//Get the 'hostname' of the machine where this code is executing by calling gethostname() system call.
-//Get the 'addrinfo' by calling getaddrinfo() system call with 'hostname', 'port' and an 'addrinfo' 
-//hints of AF_INET, SOCK_STREAM, and AI_PASSIVE. 
-//Open a socket by calling socket() system call with 'listenerSocket' and the address 
-//family, the socket type, and the protocol of the above 'addrinfo'
-//Set the socket option of 'listenerSocket' socket to re-use the port (SOL_SOCKET, SO_REUSEADDR) by 
-//calling setsockopt() system call. 
-//Bind  the IP address from 'addrinfo' to 'listenerSocket' by calling bind() system call.
-//Make the 'listenerSocket' ready to listen connection request by calling listen() system call.
-//Set true to 'succeded' once everything above is done successfully. False, otherwise.
+/**
+ * @brief Starts a TCP listener socket on the specified port.
+ *
+ * Creates a socket, and sets it to listen for incoming connections.
+ *
+ * @param port           A null-terminated string specifying the port to bind.
+ * @param listenerSocket Reference to an integer where the created listener socket will be stored.
+ * @param succeded       Reference to a boolean that will be set to true on success, false on failure.
+ */
 void startListenerSocket(char* port, int& listenerSocket, bool& succeded)
 {
     char hostname[MAX_IP_ADDRESS_LENGTH];
@@ -48,6 +44,7 @@ void startListenerSocket(char* port, int& listenerSocket, bool& succeded)
     }
 
     struct addrinfo hints, *result;
+    memset(&hints, 0, sizeof(hints));
 
     hints.ai_family = AF_INET;  
     hints.ai_socktype = SOCK_STREAM;  
@@ -99,11 +96,18 @@ void startListenerSocket(char* port, int& listenerSocket, bool& succeded)
 }
 
 
-//Call 'isSocketReadyToRead()' function to wait for a connection request until 'timeoutSec' + 'timeoutUsec' time.
-//If no connection request has been received before the time out, set 'isTimedout' value to 'true'.
-//If any error occurs, set 'isError' value to 'true'.
-//Return true if there is any remote connection request waiting on 'listenerSocket'.
-//Return false, otherwise.
+/**
+ * @brief Checks if the listener socket is ready to accept a connection.
+ *
+ * Waits for a connection request on the given socket for the specified timeout duration.
+ *
+ * @param listenerSocket The socket descriptor to monitor for readability.
+ * @param timeoutSec     Timeout duration in seconds.
+ * @param timeoutUSec    Additional timeout duration in microseconds.
+ * @param isError        Reference to a boolean that will be set to true if an error occurs.
+ * @param isTimedout     Reference to a boolean that will be set to true if a timeout occurs.
+ * @return true if a connection request is waiting, false otherwise.
+ */
 bool isListenerSocketReady(const int listenerSocket, const int timeoutSec, const int timeoutUSec, bool& isError, bool&isTimedout)
 {
     bool success = isSocketReadyToRead(listenerSocket, timeoutSec, timeoutUSec, isError, isTimedout);
@@ -124,12 +128,17 @@ bool isListenerSocketReady(const int listenerSocket, const int timeoutSec, const
 }
 
 
-//Accept a connection request on 'listenerSocket' by calling accept() system call.
-//and assign the socket returned by accept() system call to 'clientSocket'.
-//Retrieve IP address from client socket address 'sockaddr_in' by calling inet_ntoa() library function and
-//assign the IP address to 'clientIP'.
-//Retrieve the port number from client socket address 'sockaddr_in' by calling ntohs() library function and
-//assign the port number to 'clientPort'.
+/**
+ * @brief Accepts an incoming client connection on a listener socket.
+ *
+ * Accepts a connection and retrieves the client's IP address and port number.
+ * The accepted socket descriptor is returned in clientSocket.
+ *
+ * @param listenerSocket The listener socket descriptor to accept the connection on.
+ * @param clientSocket   Reference to an integer where the new client socket descriptor will be stored.
+ * @param clientIP       Reference to a char pointer which will point to the client's IP address as a string.
+ * @param clientPort     Reference to an integer where the client's port number will be stored.
+ */
 void acceptClientConnection(const int listenerSocket, int& clientSocket, char*& clientIP, int& clientPort)
 {
     struct sockaddr_in clientAddr;
@@ -139,9 +148,15 @@ void acceptClientConnection(const int listenerSocket, int& clientSocket, char*& 
     
     clientIP = inet_ntoa(clientAddr.sin_addr);
     clientPort = ntohs(clientAddr.sin_port);
-
 }
 
+/**
+ * @brief Closes a listener socket.
+ *
+ * Shuts down the listener socket and releases the associated system resources.
+ *
+ * @param listenerSocket Reference to the socket descriptor to be closed.
+ */
 void closeListenerSocket(int& listenerSocket)
 {
     close(listenerSocket);

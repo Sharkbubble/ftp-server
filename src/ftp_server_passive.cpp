@@ -1,73 +1,142 @@
 /**
  * @file ftp_server_passive.cpp
- * @author Your Name, Student Number, Section, CSCI 460, VIU
+ * @author Vladislav Mazur, 658 453 550, N01, CSCI 460, VIU
  * @version 1.0.0
- * @date Date you have last modified your code in this file, e.g., August 05, 2021
+ * @date April 6, 2025
  *
- * Describe the major functionalities that are performed by the code in this file.
+ * This file handles the setup and management of passive FTP mode.
+ * It starts a passive listener socket, constructs the passive mode 
+ * success response, and manages incoming data connections from clients.
  *
  */
 
 
-
-//Include required library and custom header files.
 #include "ftp_server_passive.h"
 #include "ftp_server_connection_listener.h"
 #include "ftp_server_connection.h"
 #include "ftp_server_net_util.h"
 #include "ftp_server_response.h"
-
-
 #include <iostream>
 #include <cstring>
+#include <stdlib.h>
+#include <sys/socket.h>  
+#include <netinet/in.h> 
+#include <arpa/inet.h>  
+#include <sys/select.h>  
 
 using namespace std;
 
-//Implement all the functions prototyped in the header file ftp_server_passive.h
 
+
+/**
+ * @brief Constructs the passive mode success response string.
+ * 
+ * The IP address is formatted with commas instead of dots, and the port is split into
+ * two parts.
+ * 
+ * @param response The output string to store the passive mode response.
+ * @param passiveListenerSockDescriptor The socket descriptor used to extract IP and port info.
+ */
 void createPassiveSuccessResponse(char* response, const int passiveListenerSockDescriptor)
 {
-    //Determine the passive listener port number from 'passiveListenerSockDescriptor' by calling
-    //'getPortFromSocketDescriptor()' function.
-    //Determine the local IP address by calling 'getIPAddressFromSocketDescriptor()' function.
-    //Includes both the IP address and the port number into passive success response according to RFC959.
-    //In passive response message, dots(.) in dotted decimal IP address are replaced by commas(,) and
-    //the port number is represented by two comma separated integer numbers: port_number/256, port_number%256.
-    //For example, if host IP is 192.168.1.65 and port number is 51855, the successful response message will
-    //be "227 Entering Passive Mode (192,168,1,65,202,143).". Here, 51855/256 = 202 and 51855%256 = 143.
-    //You can call strchr(), strtok(), atoi() and sprintf() library function with the format specified by 
-    //PASSIVE_SUCCESS_RESPONSE.
+    int port = getPortFromSocketDescriptor(passiveListenerSockDescriptor);
+
+    char* ipAddress = getIPAddressFromSocketDescriptor(passiveListenerSockDescriptor);
+
+    char ipWithCommas[32]; 
+    strncpy(ipWithCommas, ipAddress, sizeof(ipWithCommas));
+    ipWithCommas[sizeof(ipWithCommas) - 1] = '\0'; 
+
+    for (int i = 0; ipWithCommas[i] != '\0'; i++) 
+    {
+        if (ipWithCommas[i] == '.')
+        {
+            ipWithCommas[i] = ',';
+        }
+    }
+
+    int p1 = port / 256;
+    int p2 = port % 256;
+
+    sprintf(response, PASSIVE_SUCCESS_RESPONSE, ipWithCommas, p1, p2);
 }
 
-
+/**
+ * @brief Starts the passive listener socket on the default port.
+ * 
+ * @param clientFtpSession Reference to the client's FTP session.
+ * @param succeded Reference to a boolean flag to indicate if the listener was started successfully.
+ */
 void startPassiveListener(ClientFtpSession& clientFtpSession, bool& succeded)
 {
-    //Start a passive listener socket that can listen connection requests from the client
-    //by calling 'startListenerSocket()' function with PASSIVE_DEFAULT_PORT and clientFtpSession.dataListenerSocket.
+    char passivePort[] = PASSIVE_DEFAULT_PORT;
+    startListenerSocket(passivePort, clientFtpSession.dataListenerSocket, succeded);
 }
 
-
+/**
+ * @brief Stops the passive listener socket.
+ * 
+ * @param clientFtpSession Reference to the client's FTP session.
+ */
 void stopPassiveListener(ClientFtpSession& clientFtpSession)
 {
-    //Stop passive listener socket by calling closeSocket() with clientFtpSession.dataListenerSocket.
+    closeSocket(clientFtpSession.dataListenerSocket);
 }
 
-
+/**
+ * @brief Handles the process of entering passive mode:
+ *        - Starts the passive listener
+ *        - Sends the passive success response
+ *        - Waits for a client data connection
+ *        - Accepts the incoming connection
+ *        - Responds to the client based on success, failure, or timeout
+ * 
+ * @param clientFtpSession Reference to the client's FTP session.
+ */
 void enteringIntoPassive(ClientFtpSession& clientFtpSession)
 {
-    //Start a passive connection listener by calling 'startPassiveListener()' function.
-    //If successful, create a passive success response calling 'createPassiveSuccessResponse()'
-    //function and send the passive success response to the client on the control connection 
-    //represented by 'controlSocket' of 'clientFtpSession'.
-    //Use 'sendToClient()' function to send the passive success response to the client.
-    //Wait for DATA_CONNECTION_TIME_OUT_SEC and DATA_CONNECTION_TIME_OUT_USEC time to get a data connection request 
-    //from the client on data listener socket by calling isListenerSocketReady() function.
-    //If there is a request, accept it and opens a data connection with the client by calling 
-    //'acceptClientConnetion() function with clientFtpSession.dataListenerSocket and clientFtpSession.dataSocket.
-    //If the data connection is opened successfully, send DATA_CONNECTION_SUCCESS_RESPONSE to the
-    //by calling sendToClient() function.
-    //Send DATA_OPEN_CONNECTION_ERROR_RESPONSE to the client, otherwise.
-    //If timed out happens while waiting send PASSIVE_ERROR_TIMEOUT_RESPONSE to the client.
-    //If error occurs while waiting send PASSIVE_ERROR_RESPONSE to the client.
-    //Close the connection listener by calling 'stopPassiveListener() function'.
+    bool listenerStarted = false;
+    startPassiveListener(clientFtpSession, listenerStarted);
+
+    if (listenerStarted) 
+    {
+        char passiveResponse[FTP_RESPONSE_MAX_LENGTH];
+        createPassiveSuccessResponse(passiveResponse, clientFtpSession.dataListenerSocket);
+
+        sendToClient(clientFtpSession.controlSocket, passiveResponse, strlen(passiveResponse));
+
+        bool isError = false;
+        bool isTimedOut = false;
+
+        if (isListenerSocketReady(clientFtpSession.dataListenerSocket, DATA_CONNECTION_TIME_OUT_SEC, DATA_CONNECTION_TIME_OUT_USEC, isError, isTimedOut)) 
+        {
+            if (!isTimedOut && !isError) 
+            {
+                char* clientIP = nullptr;
+                int clientPort = 0;
+                acceptClientConnection(clientFtpSession.dataListenerSocket, clientFtpSession.dataSocket, clientIP, clientPort);
+
+                if (clientFtpSession.dataSocket != -1) 
+                {
+                    sendToClient(clientFtpSession.controlSocket, DATA_CONNECTION_SUCCESS_RESPONSE, strlen(DATA_CONNECTION_SUCCESS_RESPONSE));
+                } 
+                else 
+                {
+                    sendToClient(clientFtpSession.controlSocket, DATA_OPEN_CONNECTION_ERROR_RESPONSE, strlen(DATA_OPEN_CONNECTION_ERROR_RESPONSE));
+                }
+            } 
+            else 
+            {
+                if (isTimedOut) 
+                {
+                    sendToClient(clientFtpSession.controlSocket, PASSIVE_ERROR_TIMEOUT_RESPONSE, strlen(PASSIVE_ERROR_TIMEOUT_RESPONSE));
+                } 
+                else if (isError) 
+                {
+                    sendToClient(clientFtpSession.controlSocket, PASSIVE_ERROR_RESPONSE, strlen(PASSIVE_ERROR_RESPONSE));
+                }
+            }
+        }
+        stopPassiveListener(clientFtpSession);
+    }
 }

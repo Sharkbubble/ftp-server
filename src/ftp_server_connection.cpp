@@ -1,16 +1,15 @@
 /**
  * @file ftp_server_connection.cpp
- * @author Your Name, Student Number, Section, CSCI 460, VIU
+ * @author Vladislav Mazur, 658 453 550, N01, CSCI 460, VIU
  * @version 1.0.0
- * @date Date you have last modified your code in this file, e.g., August 05, 2021
+ * @date March 3, 2025
  *
- * Describe the major functionalities that are performed by the code in this file.
+ * This file handles sending and receiving data between the FTP server and client. 
+ * 
  *
  */
 
 
-
-//Include required library and custom header files.
 #include "ftp_server_connection.h"
 #include <sys/socket.h>  
 #include <unistd.h>       
@@ -19,12 +18,17 @@
 
 using namespace std;
 
-//Implement all the functions prototyped in the header file ftp_server_connection.h
 
-
-//Send the 'message' of length 'messageLength' bytes to the client by calling send() 
-//system call with 'clientSocket'.
-//Return the actual number of bytes sent by send() system call.
+/**
+ * @brief Sends a message to the client through the specified socket.
+ *
+ * Uses the send() system call to transmit a message of a given length to the client.
+ *
+ * @param clientSocket  The socket descriptor connected to the client.
+ * @param message       A pointer to the message buffer to be sent.
+ * @param messageLength The number of bytes to send from the message buffer.
+ * @return The actual number of bytes successfully sent, or -1 on error.
+ */
 int sendToClient(const int clientSocket, const char* message, const int messageLength)
 {    
     int bytesSent = send(clientSocket, message, messageLength, 0);
@@ -32,9 +36,16 @@ int sendToClient(const int clientSocket, const char* message, const int messageL
 }
 
 
-//Receive a maximum 'messageLength' of bytes into a buffer 'message' by caling
-//recv() system call with 'clientSocket'.
-//Return the actual number of bytes received by recv() system call.
+/**
+ * @brief Receives a message from the client through the specified socket.
+ *
+ * Uses the recv() system call to read up to messageLength bytes into the provided buffer.
+ *
+ * @param clientSocket  The socket descriptor connected to the client.
+ * @param message       A pointer to the buffer where the received data will be stored.
+ * @param messageLength The maximum number of bytes to receive.
+ * @return The actual number of bytes received, or -1 on error, or 0 if the connection is closed.
+ */
 int receiveFromClient(const int clientSocket, char* message, int messageLength)
 {
     int bytesReceived = recv(clientSocket, message, messageLength, 0);

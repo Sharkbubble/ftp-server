@@ -1,4 +1,4 @@
-# Application Name 
+# FTP Server 
 
 FTP is a client-server protocol to transfer files to or from the servers. An FTP client sends FTP request messages to an FTP server. FTP server interprets the request message, takes appropriate action, and sends back response message to the client.
 
